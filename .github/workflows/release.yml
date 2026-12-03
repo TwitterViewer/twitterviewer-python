@@ -1,0 +1,27 @@
+name: Release
+
+# Push a tag such as v0.1.0 to publish. The tag must match the version in src/twitterviewer/_version.py.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # PyPI trusted publishing
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+      - name: Tag matches package version
+        run: test "${GITHUB_REF_NAME#v}" = "$(uv run --no-project python -c 'import runpy;print(runpy.run_path("src/twitterviewer/_version.py")["__version__"])')"
+      - run: uv sync
+      - run: uv run pytest
+      - run: uv build
+      - uses: pypa/gh-action-pypi-publish@v1.14.3
